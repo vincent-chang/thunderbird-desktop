@@ -6,7 +6,7 @@
 #define COMM_MAILNEWS_MIME_SRC_MIMEMREL_H_
 
 #include "mimemult.h"
-#include "plhash.h"
+#include "mimecid.h"
 #include "prio.h"
 #include "nsNetUtil.h"
 #include "modmimee.h"  // for MimeConverterOutputCallback
@@ -29,8 +29,6 @@ extern "C" MimeMultipartRelatedClass mimeMultipartRelatedClass;
 struct MimeMultipartRelated {
   MimeMultipart multipart;  // superclass variables.
 
-  char* base_url;  // Base URL (if any) for the whole multipart/related.
-
   char* head_buffer;          // Buffer used to remember the text/html 'head'
                               // part.
   uint32_t head_buffer_fp;    // Active length.
@@ -46,21 +44,12 @@ struct MimeMultipartRelated {
   bool head_loaded;     // Whether we've already passed the 'head' part.
   MimeObject* headobj;  // The actual text/html head object.
 
-  PLHashTable* hash;
+  // Shared cid: URL map and tag-scanning state. This holds the hash,
+  // the base URL, the in-progress tag, and the raw-text/comment state.
+  MimeCidMap cid;
 
   MimeConverterOutputCallback real_output_fn;
   MimeClosure real_output_closure;
-  bool is_part_in_hidden_alternative;
-
-  char* curtag;
-  int32_t curtag_max;
-  int32_t curtag_length;
-
-  // Inside a comment, or the content of an element which isn't parsed as
-  // markup, like <style>: the text ending it, and how much of that has been
-  // seen. Null otherwise.
-  const char* rawtext_end;
-  int32_t rawtext_end_matched;
 
   // Per-child buffering for non-head parts during draft decomposition.
   // Content is replayed in parse_eof for parts the reader marks as attachments.

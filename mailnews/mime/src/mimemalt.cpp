@@ -481,7 +481,7 @@ static int MimeMultipartAlternative_display_cached_part(
   body->output_p = do_display;
   if (!do_display &&
       mime_typep(body, (MimeObjectClass*)&mimeMultipartRelatedClass))
-    ((MimeMultipartRelated*)body)->is_part_in_hidden_alternative = true;
+    ((MimeMultipartRelated*)body)->cid.is_part_in_hidden_alternative = true;
 
   status = ((MimeContainerClass*)obj->clazz)->add_child(obj, body);
   if (status < 0) {

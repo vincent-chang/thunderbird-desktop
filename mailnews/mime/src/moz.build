@@ -33,6 +33,7 @@ UNIFIED_SOURCES += [
     "comi18n.cpp",
     "mime_closure.cpp",
     "mimebuf.cpp",
+    "mimecid.cpp",
     "mimecms.cpp",
     "mimecom.cpp",
     "mimecont.cpp",
