@@ -80,6 +80,7 @@ bool MimeCidMap::Init(const char* base_url) {
                          (PLHashAllocOps*)nullptr, nullptr);
   if (!hash) {
     PR_FREEIF(this->base_url);
+    this->base_url = nullptr;
     return false;
   }
   return true;
