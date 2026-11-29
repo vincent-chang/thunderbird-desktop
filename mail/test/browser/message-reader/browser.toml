@@ -29,6 +29,8 @@ support-files = ["data/**"]
 
 ["browser_bug594646.js"]
 
+["browser_cidInMixed.js"]
+
 ["browser_convertToEventOrTask.js"]
 
 ["browser_darkReader.js"]
