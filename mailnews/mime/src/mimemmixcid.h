@@ -45,13 +45,22 @@ struct MimeMultipartMixedCid {
   // so it would otherwise hide a failed parse_buffer.
   int replay_status = 0;
 
+  // Decoder used to decode head chunks while they are scanned for cid:
+  // references, or null when the head is not encoded or the scan is done.
+  MimeDecoderData* scan_decoder = nullptr;
+
+  // Status of the last head scan chunk. MimePartBufferRead always returns 0,
+  // so a failed decoder write or scan would otherwise be hidden.
+  int scan_status = 0;
+
   nsTArray<nsCString> referenced_cids;
   nsTArray<MimeObject*> cid_targets;
 
-  // Scratch copy of the buffered head content, used to scan for cid:
-  // references so the buffered original stays intact for replay. It lives in
-  // the object because the MimePartBufferRead callback can only reach it
-  // through the MimeClosure.
+  // Per-chunk scratch copy of the buffered head content, used to scan for cid:
+  // references so the buffered original stays intact for replay. It holds at
+  // most one chunk (the in-memory part buffer or one disk read), never the
+  // whole head. It lives in the object because the MimePartBufferRead
+  // callback can only reach it through the MimeClosure.
   nsCString head_text;
 };
 

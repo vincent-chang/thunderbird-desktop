@@ -156,3 +156,36 @@ add_task(async function test_cid_image_is_inline_and_stays_attachment() {
     "the cid image must keep a mailbox part URL"
   );
 });
+
+// Turning the pref off must roll back to the plain multipart/mixed output: the
+// cid: reference is left untouched instead of being rewritten to a part URL.
+add_task(async function test_pref_off_preserves_cid() {
+  Services.prefs.setBoolPref("mailnews.display.cid_in_mixed", false);
+  try {
+    const html = new SyntheticPartLeaf(
+      '<p>BODY_MARKER</p><img src="cid:img1@test">',
+      { contentType: "text/html", format: "" }
+    );
+    const image = new SyntheticPartLeaf("PNGDATA", {
+      contentType: "image/png",
+      contentId: "img1@test",
+      encoding: "base64",
+      disposition: "inline",
+      filename: "img1.png",
+      format: "",
+    });
+    const mixed = new SyntheticPartMultiMixed([html, image]);
+
+    const synMsg = msgGen.makeMessage({ bodyPart: mixed });
+    const synSet = new SyntheticMessageSet([synMsg]);
+    await messageInjection.addSetsToFolders([inbox], [synSet]);
+
+    const data = await streamMessage(synSet.getMsgURI(0));
+    Assert.ok(
+      data.includes('src="cid:img1@test"'),
+      "pref off must leave the cid: reference unchanged"
+    );
+  } finally {
+    Services.prefs.setBoolPref("mailnews.display.cid_in_mixed", true);
+  }
+});

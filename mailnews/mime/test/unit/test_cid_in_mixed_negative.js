@@ -38,6 +38,7 @@ var msgWindow = Cc["@mozilla.org/messenger/msgwindow;1"].createInstance(
 registerCleanupFunction(() => {
   Services.prefs.clearUserPref("mailnews.display.cid_in_mixed");
   Services.prefs.clearUserPref("mailnews.display.html_as");
+  Services.prefs.clearUserPref("mailnews.display.disallow_mime_handlers");
   Services.prefs.clearUserPref("mail.inline_attachments");
   Services.prefs.clearUserPref("mail.inline_attachments.text");
 });
@@ -592,4 +593,34 @@ add_task(async function test_first_child_not_html() {
     String(attachments[0].getProperty("displayName")).includes("img1.png"),
     "the image must be listed"
   );
+});
+
+// 18. The paranoid "disallow all mime handlers" whitelist (100) does not list
+// the multipart/mixed cid: subclass, so the feature must stay off for such
+// messages instead of the class being demoted to mimeExternalObject.
+// html_as=3 is required to reach the guard: at html_as=4 basic formatting
+// already skips it, and at html_as=0 the sanitizer pref fixup forces 1. The
+// sanitizer keeps cid: embeds, so the preserved reference stays visible.
+add_task(async function test_disallow_mime_handlers_100_keeps_old_class() {
+  const mixed = new SyntheticPartMultiMixed([
+    htmlPart('<p>BODY_MARKER</p><img src="cid:img1@test">'),
+    imagePart("img1@test", "img1.png"),
+  ]);
+  const msgURI = await addMessage(mixed);
+
+  Services.prefs.setIntPref("mailnews.display.html_as", 3);
+  Services.prefs.setIntPref("mailnews.display.disallow_mime_handlers", 100);
+  let data;
+  try {
+    data = await apply_mime_conversion(msgURI, null).promise;
+  } finally {
+    Services.prefs.clearUserPref("mailnews.display.html_as");
+    Services.prefs.clearUserPref("mailnews.display.disallow_mime_handlers");
+  }
+
+  Assert.ok(
+    data.includes('src="cid:img1@test"'),
+    "the 100 whitelist must keep the old class, leaving cid: unsubstituted"
+  );
+  Assert.ok(data.includes("BODY_MARKER"), "the body must still be rendered");
 });

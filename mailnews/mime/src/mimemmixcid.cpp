@@ -246,15 +246,6 @@ static int MimeMultipartMixedCid_parse_child_line(MimeObject* obj,
       ->parse_child_line(obj, line, length, first_line_p);
 }
 
-// Appends a chunk of the buffered head to head_text. Used as the
-// MimePartBufferRead callback.
-static int CopyHeadChunk(const char* buf, int32_t size, MimeClosure closure) {
-  MimeMultipartMixedCid* mix = closure.AsMimeMultipartMixedCid();
-  if (!mix) return -1;
-  mix->head_text.Append(buf, size);
-  return 0;
-}
-
 // Scans one chunk of decoded head content for cid: references.
 static int ScanHeadChunk(const char* buf, int32_t size, MimeClosure closure) {
   MimeMultipartMixedCid* mix = closure.AsMimeMultipartMixedCid();
@@ -263,16 +254,38 @@ static int ScanHeadChunk(const char* buf, int32_t size, MimeClosure closure) {
                           MimeClosure(), &mix->referenced_cids);
 }
 
+// Copies one chunk of the buffered head into the scratch buffer and scans it,
+// decoding first when the head is encoded. Used as the MimePartBufferRead
+// callback, so the whole head is never held in memory. MimePartBufferRead
+// discards the callback status, so a failure is also recorded on the
+// multipart.
+static int FeedHeadChunk(const char* buf, int32_t size, MimeClosure closure) {
+  MimeMultipartMixedCid* mix = closure.AsMimeMultipartMixedCid();
+  if (!mix) return -1;
+
+  mix->head_text.Assign(buf, size);
+
+  int status;
+  if (mix->scan_decoder) {
+    // Decoders rewrite their input in place, so they only ever see the
+    // scratch copy, never the buffered original that is replayed.
+    status = MimeDecoderWrite(mix->scan_decoder, mix->head_text.BeginWriting(),
+                              size, nullptr);
+  } else {
+    status = ScanHeadChunk(mix->head_text.get(), size, closure);
+  }
+  if (status < 0) mix->scan_status = status;
+  return status;
+}
+
 static int ScanHeadForCidReferences(MimeMultipartMixedCid* mix) {
   if (!mix->head_buffer) return 0;
 
   MimeClosure closure(MimeClosure::isMimeMultipartMixedCid, mix);
-  int status = MimePartBufferRead(mix->head_buffer, CopyHeadChunk, closure);
-  if (status < 0) return status;
 
-  /* Decode the copy according to Content-Transfer-Encoding, since only the
-     decoded HTML can contain tags. Decoders rewrite their input in place, so
-     they must never see the buffer that is replayed. */
+  /* Create the decoder before reading, so each chunk is decoded as it is read
+     instead of buffering the whole head. Decoders rewrite their input in
+     place, so they must never see the buffer that is replayed. */
   char* encoding =
       MimeHeaders_get(mix->head_hdrs, HEADER_CONTENT_TRANSFER_ENCODING, true,
                       false);
@@ -284,15 +297,20 @@ static int ScanHeadForCidReferences(MimeMultipartMixedCid* mix) {
   }
   PR_FREEIF(encoding);
 
-  const int32_t head_length = static_cast<int32_t>(mix->head_text.Length());
+  mix->scan_decoder = decoder;
+  mix->scan_status = 0;
+
+  int status = MimePartBufferRead(mix->head_buffer, FeedHeadChunk, closure);
+
+  int destroy_status = 0;
   if (decoder) {
-    char* data = mix->head_text.BeginWriting();
-    status = MimeDecoderWrite(decoder, data, head_length, nullptr);
-    int destroy_status = MimeDecoderDestroy(decoder, status < 0);
-    if (status >= 0) status = destroy_status;
-  } else {
-    status = ScanHeadChunk(mix->head_text.get(), head_length, closure);
+    destroy_status =
+        MimeDecoderDestroy(decoder, status < 0 || mix->scan_status < 0);
   }
+  mix->scan_decoder = nullptr;
+
+  if (status >= 0) status = mix->scan_status;
+  if (status >= 0) status = destroy_status;
 
   /* Process can stop inside a tag or a raw-text/comment region. Clear that
      state so a later pass does not resume it. */
@@ -336,6 +354,10 @@ static int MimeMultipartMixedCid_parse_eof(MimeObject* obj, bool abort_p) {
 
   int status = ((MimeObjectClass*)&MIME_SUPERCLASS)->parse_eof(obj, abort_p);
   if (status < 0) return status;
+
+  /* An aborted parse never replays a deferred head; finalize() calls
+     parse_eof(false), so a head still deferred at teardown replays then. */
+  if (abort_p) return status;
 
   if (mix->headobj && !mix->head_output_done) {
     /* A mid-stream replay (from output_child_p) may have already written part
@@ -423,7 +445,10 @@ static int ReplayHead(MimeMultipartMixedCid* mix, bool substitute) {
                                  mix->head_hdrs, obj->options, false,
                                  mime_child_part_depth(obj));
   PR_FREEIF(ct);
-  if (!body) return MIME_OUT_OF_MEMORY;
+  if (!body) {
+    mix->replay_status = MIME_OUT_OF_MEMORY;
+    return MIME_OUT_OF_MEMORY;
+  }
 
   int32_t index = -1;
   for (int32_t i = 0; i < cont->nchildren; i++) {
@@ -434,6 +459,7 @@ static int ReplayHead(MimeMultipartMixedCid* mix, bool substitute) {
   }
   if (index < 0) {
     mime_free(body);
+    mix->replay_status = -1;
     return -1;
   }
 
@@ -451,7 +477,10 @@ static int ReplayHead(MimeMultipartMixedCid* mix, bool substitute) {
   }
 
   int status = body->clazz->parse_begin(body);
-  if (status < 0) return status;
+  if (status < 0) {
+    mix->replay_status = status;
+    return status;
+  }
 
   /* Set after parse_begin, which MimeObject_parse_begin would otherwise
      overwrite. */
@@ -475,6 +504,7 @@ static int ReplayHead(MimeMultipartMixedCid* mix, bool substitute) {
   }
 
   if (status >= 0) mix->head_output_done = true;
+  if (status < 0) mix->replay_status = status;
   return status;
 }
 

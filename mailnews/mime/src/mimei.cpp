@@ -591,6 +591,9 @@ MimeObjectClass* mime_find_class(const char* content_type, MimeHeaders* hdrs,
       else if (!PL_strcasecmp(content_type + 10, "parallel"))
         clazz = (MimeObjectClass*)&mimeMultipartParallelClass;
       else if (!PL_strcasecmp(content_type + 10, "mixed"))
+        /* The paranoid whitelist (100) does not include the cid subclass, so
+           it would be demoted to mimeExternalObject. Keep such messages on
+           the plain multipart/mixed class instead of enabling the feature. */
         clazz = (!basic_formatting && opts && opts->cid_in_mixed &&
                  opts->show_attachment_inline_p && opts->write_html_p &&
                  !opts->no_output_p && !opts->decompose_file_p &&
