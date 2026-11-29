@@ -178,10 +178,10 @@
   mirror: always
 
 # Whether to resolve cid: URLs in a multipart/mixed message's HTML body, as
-# multipart/related does. The gate is deliberately narrow: only a
-# non-attachment text/html first part is buffered and replayed, and only when
-# it references direct image siblings (which stay listed as attachments).
-# Setting this to false is the full rollback and restores the previous output.
+# multipart/related does. The gate is deliberately narrow: the first part
+# must be a non-attachment text/html body, and cid: references resolve only
+# to direct image siblings (which stay listed as attachments). Setting this
+# to false is the full rollback and restores the previous output.
 - name: mailnews.display.cid_in_mixed
   type: bool
   value: true
