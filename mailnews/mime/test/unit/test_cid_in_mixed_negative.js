@@ -156,9 +156,7 @@ add_task(async function test_cid_without_match() {
     htmlPart("<p>BODY_MARKER</p>"),
     textPart("TAIL_MARKER", { filename: "a.txt", disposition: "inline" }),
   ]);
-  const baseline = await streamWithAttachments(
-    await addMessage(baselineMixed)
-  );
+  const baseline = await streamWithAttachments(await addMessage(baselineMixed));
   Assert.equal(
     baseline.attachments.length,
     1,
@@ -183,8 +181,9 @@ add_task(async function test_cid_without_match() {
     baseline.attachments.length,
     "the attachment count must match one without the cid reference"
   );
-  Assert.ok(
-    attachments.length > 0,
+  Assert.greater(
+    attachments.length,
+    0,
     "the message must still list an attachment"
   );
   Assert.ok(
@@ -515,7 +514,7 @@ add_task(async function test_duplicate_content_id_first_wins() {
 add_task(async function test_srcset() {
   const mixed = new SyntheticPartMultiMixed([
     htmlPart(
-      '<p>BODY_MARKER</p>' +
+      "<p>BODY_MARKER</p>" +
         '<img src="cid:img1@test" srcset="cid:img1@test 1x">' +
         '<img srcset="cid:img1@test">'
     ),
@@ -544,8 +543,7 @@ add_task(async function test_srcset() {
 // 16. A base64-encoded HTML head is decoded for scanning, so its cid:
 // reference is still collected and replaced.
 add_task(async function test_base64_head() {
-  const html =
-    '<p>BEFORE</p><img src="cid:img1@test"><p>AFTER</p>';
+  const html = '<p>BEFORE</p><img src="cid:img1@test"><p>AFTER</p>';
   const mixed = new SyntheticPartMultiMixed([
     new SyntheticPartLeaf(btoa(html), {
       contentType: "text/html",
@@ -595,7 +593,7 @@ add_task(async function test_first_child_not_html() {
   );
 });
 
-// 18. The paranoid "disallow all mime handlers" whitelist (100) does not list
+// 18. The paranoid "disallow all mime handlers" allowlist (100) does not list
 // the multipart/mixed cid: subclass, so the feature must stay off for such
 // messages instead of the class being demoted to mimeExternalObject.
 // html_as=3 is required to reach the guard: at html_as=4 basic formatting
@@ -620,7 +618,7 @@ add_task(async function test_disallow_mime_handlers_100_keeps_old_class() {
 
   Assert.ok(
     data.includes('src="cid:img1@test"'),
-    "the 100 whitelist must keep the old class, leaving cid: unsubstituted"
+    "the 100 allowlist must keep the old class, leaving cid: unsubstituted"
   );
   Assert.ok(data.includes("BODY_MARKER"), "the body must still be rendered");
 });
