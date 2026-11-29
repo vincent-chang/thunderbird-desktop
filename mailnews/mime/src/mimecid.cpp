@@ -57,6 +57,8 @@ void MimeCidMap::Destroy() {
   curtag_length = 0;
   rawtext_end = nullptr;
   rawtext_end_matched = 0;
+  is_part_in_hidden_alternative = false;
+  img_only = false;
   if (hash) {
     PL_HashTableEnumerateEntries(hash, MimeCidMap_nukehash, nullptr);
     PL_HashTableDestroy(hash);
@@ -65,9 +67,13 @@ void MimeCidMap::Destroy() {
 }
 
 bool MimeCidMap::Init(const char* base_url) {
+  // Duplicate before Destroy() so that Init(this->base_url) is safe: Destroy()
+  // frees the current member.
+  char* new_base_url = base_url ? strdup(base_url) : nullptr;
+  if (base_url && !new_base_url) return false;
+
   Destroy();
-  this->base_url = base_url ? strdup(base_url) : nullptr;
-  if (base_url && !this->base_url) return false;
+  this->base_url = new_base_url;
 
   hash = PL_NewHashTable(20, PL_HashString, PL_CompareStrings, PL_CompareValues,
                          (PLHashAllocOps*)nullptr, nullptr);
