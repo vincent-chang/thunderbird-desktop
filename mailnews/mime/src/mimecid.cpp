@@ -97,9 +97,8 @@ bool MimeCidMap::AcceptPart(MimeObject* part) {
   /* before accepting it as a valid related part, make sure we
      are able to display it inline as an embedded object. Else just ignore
      it, that will prevent any bad surprise... */
-  MimeObjectClass* clazz =
-      mime_find_class(part->content_type, part->headers, part->options, false,
-                      nullptr);
+  MimeObjectClass* clazz = mime_find_class(part->content_type, part->headers,
+                                           part->options, false, nullptr);
   if (clazz ? clazz->displayable_inline_p(clazz, part->headers) : false)
     return true;
 
@@ -263,8 +262,8 @@ static char* BuildPartUrl(MimeObject* part) {
 
   char* url;
   if (!imappartnum.IsEmpty()) {
-    url = mime_set_url_imap_part(options->url, imappartnum.get(),
-                                 partnum.get());
+    url =
+        mime_set_url_imap_part(options->url, imappartnum.get(), partnum.get());
   } else {
     char* no_part_url = nullptr;
     if (options->part_to_load &&
@@ -670,8 +669,7 @@ static int flush_tag(MimeCidMap* self, const CidSink& out) {
 
 int MimeCidMap::Process(const char* buf, int32_t size, MimeCidMode mode,
                         MimeConverterOutputCallback write_fn,
-                        MimeClosure closure,
-                        nsTArray<nsCString>* collected) {
+                        MimeClosure closure, nsTArray<nsCString>* collected) {
   CidSink out{mode, write_fn, closure, collected};
   char* ptr;
   int32_t delta;
