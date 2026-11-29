@@ -101,7 +101,9 @@ add_task(async function test_cid_image_is_inline_and_stays_attachment() {
     { contentType: "text/html", format: "" }
   );
   // Named and inline: libmime drops unnamed parts that can be displayed inline
-  // from the attachment list, which would hide the behaviour under test.
+  // from the attachment list, which would hide the behaviour under test. The
+  // name comes from the Content-Type "name" parameter (not Content-Disposition,
+  // which is a bare "inline"), and MimeHeaders_get_name still finds it.
   const image = new SyntheticPartLeaf("PNGDATA", {
     contentType: "image/png",
     contentId: "img1@test",

@@ -217,9 +217,9 @@ static char* escape_for_mrel_subst(char* inURL) {
   return output;
 }
 
-// Returns the normalized "cid:..." key for a part's Content-ID, with any
-// surrounding angle brackets removed, or null when the part has no Content-ID.
-static char* ContentIdToCidKey(MimeObject* part) {
+char* MimeCidContentIdKey(MimeObject* part) {
+  if (!part || !part->headers) return nullptr;
+
   char* tmp = MimeHeaders_get(part->headers, HEADER_CONTENT_ID, false, false);
   if (!tmp) return nullptr;
 
@@ -323,7 +323,7 @@ bool MimeCidMap::AddPart(MimeObject* part, const char* location) {
     if (!hash) return false;
   }
 
-  char* cid_key = ContentIdToCidKey(part);
+  char* cid_key = MimeCidContentIdKey(part);
 
   /* Choose the primary key: the absolute Content-Location URL when a location
      is given, otherwise the part's cid: URL. */

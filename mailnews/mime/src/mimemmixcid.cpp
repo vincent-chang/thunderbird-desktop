@@ -127,26 +127,15 @@ static bool HasAttachmentDisposition(MimeHeaders* hdrs) {
   return is_attachment;
 }
 
-// The normalized "cid:..." key of a part's Content-ID header (angle brackets
-// removed), matching what MimeCidMap::AddPart and the HTML scan produce, or an
-// empty string when the part has no Content-ID.
+// The normalized "cid:..." key of a part's Content-ID header, matching what
+// MimeCidMap::AddPart and the HTML scan produce, or an empty string when the
+// part has no Content-ID.
 static nsCString PartCidKey(MimeObject* part) {
   nsCString key;
-  char* id =
-      part->headers
-          ? MimeHeaders_get(part->headers, HEADER_CONTENT_ID, false, false)
-          : nullptr;
-  if (!id) return key;
-
-  char* start = id;
-  if (*start == '<') {
-    start++;
-    size_t length = strlen(start);
-    if (length > 0 && start[length - 1] == '>') start[length - 1] = '\0';
-  }
-  key.AssignLiteral("cid:");
-  key.Append(start);
-  PR_Free(id);
+  char* normalized = MimeCidContentIdKey(part);
+  if (!normalized) return key;
+  key.Assign(normalized);
+  PR_Free(normalized);
   return key;
 }
 
@@ -214,8 +203,9 @@ static bool MimeMultipartMixedCid_output_child_p(MimeObject* obj,
     return false;
   }
 
+  /* output_child_p cannot report an error, so a failed replay is only recorded
+     (head_output_done stays false) and surfaced from parse_eof. */
   ReplayHead(mix, /*substitute=*/!mix->cid_targets.IsEmpty());
-  mix->head_output_done = true;
   return should_output;
 }
 
@@ -348,7 +338,14 @@ static int MimeMultipartMixedCid_parse_eof(MimeObject* obj, bool abort_p) {
   if (status < 0) return status;
 
   if (mix->headobj && !mix->head_output_done) {
-    status = ReplayHead(mix, /*substitute=*/!mix->cid_targets.IsEmpty());
+    /* A mid-stream replay (from output_child_p) may have already written part
+       of the head before failing. Replaying again would output that part twice,
+       so surface the recorded chunk failure instead of retrying. */
+    if (mix->replay_status < 0) {
+      status = mix->replay_status;
+    } else {
+      status = ReplayHead(mix, /*substitute=*/!mix->cid_targets.IsEmpty());
+    }
   }
   return status;
 }

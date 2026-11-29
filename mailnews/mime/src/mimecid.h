@@ -52,6 +52,11 @@ struct MimeCidMap {
               nsTArray<nsCString>* collected);
 };
 
+/* Returns the normalized "cid:<content-id>" key for a part's Content-ID
+   header (surrounding angle brackets removed), or null when the part has no
+   Content-ID. The caller frees the result with PR_Free. */
+char* MimeCidContentIdKey(MimeObject* part);
+
 /* Resolve relative_url against base_url, returning a newly allocated string.
    If base_url is null, returns a copy of relative_url. */
 char* MakeAbsoluteURL(char* base_url, char* relative_url);
