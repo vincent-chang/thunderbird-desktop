@@ -3,11 +3,12 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Characterization tests for multipart/mixed cid: handling.
+ * Tests for multipart/mixed cid: handling.
  *
- * cid: substitution inside multipart/mixed is not implemented yet. These
- * tests pin the state before it is: the pref exists and can be set, and the
- * HTML body is still output before a following attachment.
+ * A cid: URL in the HTML body of a multipart/mixed message is rewritten to the
+ * mailbox part URL of the referenced sibling, which is then rendered once, in
+ * place, instead of as a separate part. Unlike multipart/related, the
+ * referenced part stays listed as an attachment.
  */
 
 var {
@@ -47,9 +48,9 @@ add_setup(function () {
   Services.prefs.setBoolPref("mail.inline_attachments.text", true);
 });
 
-async function streamMessage(msgURI) {
+async function streamMessage(msgURI, wrapped) {
   const msgService = MailServices.messageServiceFromURI(msgURI);
-  const streamListener = new PromiseTestUtils.PromiseStreamListener();
+  const streamListener = new PromiseTestUtils.PromiseStreamListener(wrapped);
   msgService.streamMessage(
     msgURI,
     streamListener,
@@ -91,5 +92,65 @@ add_task(async function test_pref_exists_and_head_precedes_attachment() {
   Assert.ok(
     data.indexOf("BODY_MARKER") < data.indexOf("ATTACH_MARKER"),
     "body must be output before the attachment"
+  );
+});
+
+add_task(async function test_cid_image_is_inline_and_stays_attachment() {
+  const html = new SyntheticPartLeaf(
+    '<p>BEFORE</p><img src="cid:img1@test"><p>AFTER</p>',
+    { contentType: "text/html", format: "" }
+  );
+  // Named and inline: libmime drops unnamed parts that can be displayed inline
+  // from the attachment list, which would hide the behaviour under test.
+  const image = new SyntheticPartLeaf("PNGDATA", {
+    contentType: "image/png",
+    contentId: "img1@test",
+    encoding: "base64",
+    disposition: "inline",
+    filename: "img1.png",
+    format: "",
+  });
+  const attach = new SyntheticPartLeaf("ATTACH", {
+    contentType: "text/plain",
+    filename: "a.txt",
+    disposition: "attachment",
+    format: "",
+  });
+  const mixed = new SyntheticPartMultiMixed([html, image, attach]);
+
+  const synMsg = msgGen.makeMessage({ bodyPart: mixed });
+  const synSet = new SyntheticMessageSet([synMsg]);
+  await messageInjection.addSetsToFolders([inbox], [synSet]);
+
+  let attachments;
+  const data = await streamMessage(synSet.getMsgURI(0), {
+    onStopRequest(request) {
+      request.QueryInterface(Ci.nsIMailChannel);
+      attachments = request.attachments;
+    },
+  });
+
+  Assert.ok(!data.includes('src="cid:img1@test"'), "cid: must be replaced");
+  Assert.ok(/src="[^"]*part=[\d.]+/.test(data), "must use a mailbox part URL");
+  Assert.equal(
+    (data.match(/<img/g) || []).length,
+    1,
+    "referenced image must be rendered once, at the reference position"
+  );
+  Assert.ok(data.indexOf("BEFORE") < data.indexOf("<img"));
+  Assert.ok(data.indexOf("<img") < data.indexOf("AFTER"));
+
+  Assert.equal(
+    attachments.length,
+    2,
+    "the cid image and the text attachment must both be listed"
+  );
+  const imageAttachment = attachments.find(a =>
+    String(a.getProperty("displayName")).includes("img1")
+  );
+  Assert.ok(imageAttachment, "the cid image must stay in the attachment list");
+  Assert.ok(
+    String(imageAttachment.getProperty("url")).includes("part="),
+    "the cid image must keep a mailbox part URL"
   );
 });
