@@ -158,6 +158,11 @@ add_task(async function test_cid_without_match() {
   const baseline = await streamWithAttachments(
     await addMessage(baselineMixed)
   );
+  Assert.equal(
+    baseline.attachments.length,
+    1,
+    "the baseline must list the named text attachment"
+  );
 
   const mixed = new SyntheticPartMultiMixed([
     htmlPart('<p>BODY_MARKER</p><img src="cid:missing@test">'),
@@ -176,6 +181,10 @@ add_task(async function test_cid_without_match() {
     attachments.length,
     baseline.attachments.length,
     "the attachment count must match one without the cid reference"
+  );
+  Assert.ok(
+    attachments.length > 0,
+    "the message must still list an attachment"
   );
   Assert.ok(
     String(attachments[0].getProperty("displayName")).includes("a.txt"),
