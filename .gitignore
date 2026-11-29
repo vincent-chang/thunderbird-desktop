@@ -60,3 +60,8 @@ rust/ms_graph_tb/ms_graph_tb_extract/target/
 !third_party/rust/**/Cargo.toml.orig
 # lint-ignore-next-line: syntax-difference
 !third_party/rust/**/.*
+
+# Local notes and agent working files
+/docs/notes/
+/docs/superpowers/
+/.omo/
