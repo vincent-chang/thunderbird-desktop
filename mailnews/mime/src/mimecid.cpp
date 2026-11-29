@@ -360,10 +360,11 @@ bool MimeCidMap::AddPart(MimeObject* part, const char* location) {
      The primary key already owns the cid: URL when no location was supplied,
      so only add the extra mapping for a Content-Location style key. */
   if (location && cid_key) {
-    if (Lookup(cid_key))
+    if (Lookup(cid_key)) {
       PR_FREEIF(cid_key);
-    else
+    } else {
       PL_HashTableAdd(hash, cid_key, new MimeCidValue(part, part_url));
+    }
   }
 
   PR_Free(part_url);
