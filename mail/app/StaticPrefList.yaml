@@ -177,6 +177,14 @@
   value: true
   mirror: always
 
+# Whether to resolve cid: URLs that reference a sibling part of a
+# multipart/mixed message, as multipart/related does. This is deliberately
+# narrow: only a non-attachment HTML first part is buffered and replayed.
+- name: mailnews.display.cid_in_mixed
+  type: bool
+  value: true
+  mirror: always
+
 # Whether to display time and date using senders timezone in the message pane
 # and when printing.
 - name: mailnews.display.date_senders_timezone

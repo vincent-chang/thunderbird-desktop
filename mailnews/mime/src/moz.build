@@ -53,6 +53,7 @@ UNIFIED_SOURCES += [
     "mimemcms.cpp",
     "mimemdig.cpp",
     "mimemmix.cpp",
+    "mimemmixcid.cpp",
     "mimemoth.cpp",
     "mimemoz2.cpp",
     "mimempar.cpp",

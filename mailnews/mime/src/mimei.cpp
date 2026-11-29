@@ -17,6 +17,7 @@
 #include "mimecont.h"  /*   |--- MimeContainer (abstract) */
 /*                          |     |--- MimeMultipart (abstract) */
 #include "mimemmix.h"  /*   |     |     |--- MimeMultipartMixed */
+#include "mimemmixcid.h" /* |     |     |--- MimeMultipartMixedCid */
 #include "mimemoth.h"  /*   |     |     |--- MimeMultipartOther */
 #include "mimemdig.h"  /*   |     |     |--- MimeMultipartDigest */
 #include "mimempar.h"  /*   |     |     |--- MimeMultipartParallel */
@@ -590,7 +591,12 @@ MimeObjectClass* mime_find_class(const char* content_type, MimeHeaders* hdrs,
       else if (!PL_strcasecmp(content_type + 10, "parallel"))
         clazz = (MimeObjectClass*)&mimeMultipartParallelClass;
       else if (!PL_strcasecmp(content_type + 10, "mixed"))
-        clazz = (MimeObjectClass*)&mimeMultipartMixedClass;
+        clazz = (!basic_formatting && opts && opts->cid_in_mixed &&
+                 opts->show_attachment_inline_p && opts->write_html_p &&
+                 !opts->no_output_p && !opts->decompose_file_p &&
+                 !opts->part_to_load && types_of_classes_to_disallow != 100)
+                    ? (MimeObjectClass*)&mimeMultipartMixedCidClass
+                    : (MimeObjectClass*)&mimeMultipartMixedClass;
 #ifdef ENABLE_SMIME
       else if (!PL_strcasecmp(content_type + 10, "signed")) {
         /* Check that the "protocol" and "micalg" parameters are ones we

@@ -358,6 +358,10 @@ class MimeDisplayOptions {
   int32_t html_as_p; /* How we should display HTML, which allows us to know if
                         we should display all body parts */
 
+  /* Whether to resolve cid: URLs that reference sibling parts of a
+     multipart/mixed message. */
+  bool cid_in_mixed;
+
   /**
    * Should StartBody/EndBody events be generated for nested MimeMessages.  If
    *  false (the default value), the events are only generated for the outermost

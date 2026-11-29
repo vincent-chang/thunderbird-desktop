@@ -18,6 +18,8 @@ support-files = [
 
 ["test_bug493544.js"]
 
+["test_cid_in_mixed.js"]
+
 ["test_cid_related_substitution.js"]
 
 ["test_handlerRegistration.js"]

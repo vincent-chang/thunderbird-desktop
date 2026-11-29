@@ -12,6 +12,7 @@ struct MimeMultCMSdata;
 class MimePgpeData;
 class mime_draft_data;
 struct MimeMultipartRelated;
+struct MimeMultipartMixedCid;
 class nsMsgComposeSecure;
 class mime_image_stream_data;
 struct MimeMessage;
@@ -36,6 +37,7 @@ class MimeClosure {
     isMimeImageStreamData,
     isMimeMessage,
     isStringCollector,
+    isMimeMultipartMixedCid,
   };
 
   MimeObject* AsMimeObject();
@@ -49,6 +51,7 @@ class MimeClosure {
   mime_image_stream_data* AsMimeImageStreamData();
   MimeMessage* AsMimeMessage();
   MimeStringCollector* AsStringCollector();
+  MimeMultipartMixedCid* AsMimeMultipartMixedCid();
 
   bool IsMimeDraftData() { return mType == isMimeDraftData; }
 

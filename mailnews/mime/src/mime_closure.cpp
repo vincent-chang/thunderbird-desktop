@@ -73,3 +73,10 @@ MimeStringCollector* MimeClosure::AsStringCollector() {
              ? static_cast<MimeStringCollector*>(mClosure)
              : nullptr;
 }
+
+MimeMultipartMixedCid* MimeClosure::AsMimeMultipartMixedCid() {
+  PR_ASSERT(mType == isMimeMultipartMixedCid);
+  return (mType == isMimeMultipartMixedCid)
+             ? static_cast<MimeMultipartMixedCid*>(mClosure)
+             : nullptr;
+}

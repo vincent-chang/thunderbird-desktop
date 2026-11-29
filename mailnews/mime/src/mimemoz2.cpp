@@ -1236,6 +1236,7 @@ MimeDisplayOptions::MimeDisplayOptions() {
   show_attachment_inline_p = false;
   show_attachment_inline_text = false;
   quote_attachment_inline_p = false;
+  cid_in_mixed = false;
   notify_nested_bodies = false;
   write_pure_bodies = false;
   metadata_only = false;
@@ -1376,6 +1377,8 @@ extern "C" void* mime_bridge_create_display_stream(
       mozilla::StaticPrefs::mail_inline_attachments_text();
   msd->options->quote_attachment_inline_p =
       mozilla::StaticPrefs::mail_reply_quote_inline();
+  msd->options->cid_in_mixed =
+      mozilla::StaticPrefs::mailnews_display_cid_in_mixed();
   msd->options->html_as_p = mozilla::StaticPrefs::mailnews_display_html_as();
 
   /* This pref is written down in with the
