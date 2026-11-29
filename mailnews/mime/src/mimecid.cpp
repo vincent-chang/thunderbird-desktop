@@ -51,6 +51,7 @@ static int MimeCidMap_nukehash(PLHashEntry* table, int indx, void* arg) {
 
 void MimeCidMap::Destroy() {
   PR_FREEIF(base_url);
+  base_url = nullptr;
   PR_FREEIF(curtag);
   curtag = nullptr;
   curtag_max = 0;
