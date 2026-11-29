@@ -1,7 +1,7 @@
 From: Test Sender <sender@example.com>
 To: Test Recipient <recipient@example.com>
 Subject: cid: reference to a sibling part in multipart/mixed
-Date: Sat, 29 Nov 2026 12:00:00 +0000
+Date: Sun, 29 Nov 2026 12:00:00 +0000
 Message-ID: <cid-in-mixed@example.com>
 MIME-Version: 1.0
 Content-Type: multipart/mixed; boundary="------------cid-in-mixed-boundary"
@@ -26,7 +26,8 @@ Content-ID: <img1@test>
 Content-Disposition: inline; filename="img1.png"
 Content-Transfer-Encoding: base64
 
-iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mO4YGAAAAMEATFKQqbbAAAAAElFTkSuQmCC
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mO4YGAAAAMEATFKQqbb
+AAAAAElFTkSuQmCC
 --------------cid-in-mixed-boundary
 Content-Type: text/plain; charset=UTF-8; name="notes.txt"
 Content-Disposition: attachment; filename="notes.txt"

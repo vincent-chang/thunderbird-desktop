@@ -32,12 +32,18 @@ add_setup(async function () {
 add_task(async function test_cid_image_in_multipart_mixed() {
   const stopListening = TestUtils.listenForConsoleMessages();
 
-  const file = new FileUtils.File(getTestFilePath("data/cid-in-mixed.eml"));
-  const msgc = await open_message_from_file(file);
-
+  let msgc;
   let consoleMessages;
+  let bodyInnerID;
+  let aboutInnerID;
   try {
+    const file = new FileUtils.File(getTestFilePath("data/cid-in-mixed.eml"));
+    msgc = await open_message_from_file(file);
+
     const doc = msgc.content.document;
+    const aboutMessage = get_about_message(msgc);
+    bodyInnerID = String(msgc.content.windowGlobalChild.innerWindowId);
+    aboutInnerID = String(aboutMessage.windowGlobalChild.innerWindowId);
 
     const before = doc.getElementById("before");
     const after = doc.getElementById("after");
@@ -76,12 +82,11 @@ add_task(async function test_cid_image_in_multipart_mixed() {
       "the image must be rendered before #after"
     );
 
-    const aboutMessage = get_about_message(msgc);
     const attachmentList =
       aboutMessage.document.getElementById("attachmentList");
     await TestUtils.waitForCondition(
-      () => attachmentList.itemCount > 0,
-      "waiting for the attachment pane to be populated"
+      () => attachmentList.itemCount >= 3,
+      "waiting for the attachment pane to list all three attachments"
     );
 
     Assert.equal(
@@ -99,11 +104,25 @@ add_task(async function test_cid_image_in_multipart_mixed() {
       "the attachment pane must keep the cid: image and both attachments"
     );
   } finally {
-    consoleMessages = await stopListening();
-    await BrowserTestUtils.closeWindow(msgc);
+    try {
+      consoleMessages = await stopListening();
+    } finally {
+      if (msgc) {
+        await BrowserTestUtils.closeWindow(msgc);
+      }
+    }
   }
 
-  const errors = consoleMessages.filter(msg => msg.level === "error");
+  // Scope errors that report an inner window to the message body and the
+  // about:message window, so unrelated chrome errors cannot fail the test,
+  // while errors that carry no inner window are still counted.
+  const errors = consoleMessages.filter(
+    msg =>
+      msg.level === "error" &&
+      (!("innerID" in msg) ||
+        String(msg.innerID) === bodyInnerID ||
+        String(msg.innerID) === aboutInnerID)
+  );
   Assert.deepEqual(
     errors.map(
       msg => `${msg.filename}:${msg.lineNumber} ${msg.arguments.join(" ")}`
