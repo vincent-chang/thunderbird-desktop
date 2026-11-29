@@ -41,6 +41,10 @@ struct MimeMultipartMixedCid {
   bool head_selected = false;
   bool head_output_done = false;
 
+  // Status of the last head replay chunk. MimePartBufferRead always returns 0,
+  // so it would otherwise hide a failed parse_buffer.
+  int replay_status = 0;
+
   nsTArray<nsCString> referenced_cids;
   nsTArray<MimeObject*> cid_targets;
 

@@ -67,7 +67,9 @@ static void MimeMultipartMixedCid_finalize(MimeObject* obj) {
   MimeContainer* cont = (MimeContainer*)obj;
 
   /* A deferred head is replayed while its buffers are still valid, including
-     when parsing stopped before parse_eof was reached. */
+     when parsing stopped before parse_eof was reached. The return value is
+     intentionally ignored, as MimeMultipart_finalize also ignores parse_eof
+     during teardown. */
   obj->clazz->parse_eof(obj, false);
 
   if (mix->headobj) {
@@ -270,6 +272,23 @@ static int MimeMultipartMixedCid_parse_eof(MimeObject* obj, bool abort_p) {
   return status;
 }
 
+// Feeds one chunk of the buffered head to the replayed body. MimePartBufferRead
+// discards the callback status, so a parse failure is also recorded on the
+// multipart.
+static int ReplayHeadChunk(const char* buf, int32_t size,
+                           MimeClosure closure) {
+  MimeObject* body = closure.AsMimeObject();
+  if (!body) return -1;
+
+  int status = body->clazz->parse_buffer(
+      buf, size, MimeClosure(MimeClosure::isMimeObject, body));
+  if (status < 0) {
+    MimeMultipartMixedCid* mix = (MimeMultipartMixedCid*)body->parent;
+    if (mix) mix->replay_status = status;
+  }
+  return status;
+}
+
 static int ReplayHead(MimeMultipartMixedCid* mix, bool substitute) {
   MimeObject* obj = (MimeObject*)mix;
   MimeContainer* cont = (MimeContainer*)mix;
@@ -332,8 +351,10 @@ static int ReplayHead(MimeMultipartMixedCid* mix, bool substitute) {
   body->dontShowAsAttachment =
       body->clazz->displayable_inline_p(body->clazz, body->headers);
 
-  status = MimePartBufferRead(mix->head_buffer, body->clazz->parse_buffer,
+  mix->replay_status = 0;
+  status = MimePartBufferRead(mix->head_buffer, ReplayHeadChunk,
                               MimeClosure(MimeClosure::isMimeObject, body));
+  if (status >= 0 && mix->replay_status < 0) status = mix->replay_status;
   if (status >= 0) status = body->clazz->parse_eof(body, false);
   if (status >= 0) status = body->clazz->parse_end(body, false);
 
