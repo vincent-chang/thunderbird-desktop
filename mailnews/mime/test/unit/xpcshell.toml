@@ -20,6 +20,8 @@ support-files = [
 
 ["test_cid_in_mixed.js"]
 
+["test_cid_in_mixed_negative.js"]
+
 ["test_cid_related_substitution.js"]
 
 ["test_handlerRegistration.js"]
