@@ -130,4 +130,9 @@ add_task(async function test_cid_image_in_multipart_mixed() {
     [],
     "displaying the message must not log console errors"
   );
+
+  // The console storage keeps captured messages alive until the next GC, which
+  // leakcheck at shutdown would count. Drop our references once the assertions
+  // are done.
+  consoleMessages.length = 0;
 });
