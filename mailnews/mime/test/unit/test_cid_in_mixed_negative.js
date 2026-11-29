@@ -129,6 +129,10 @@ add_task(async function test_no_cid_reference() {
     !data.includes("cid:unreferenced@test"),
     "an unreferenced Content-ID must not appear in the body"
   );
+  Assert.ok(
+    data.includes("part="),
+    "the unreferenced image must still be output as a sibling part"
+  );
   Assert.equal(
     attachments.length,
     1,
@@ -138,11 +142,23 @@ add_task(async function test_no_cid_reference() {
     String(attachments[0].getProperty("displayName")).includes("unreferenced"),
     "the unreferenced image must still be listed"
   );
+  Assert.ok(
+    String(attachments[0].getProperty("url")).includes("part="),
+    "the unreferenced image must keep its mailbox part URL"
+  );
 });
 
 // 2. A cid: reference with no matching part is left untouched, and nothing
 // else about the message changes.
 add_task(async function test_cid_without_match() {
+  const baselineMixed = new SyntheticPartMultiMixed([
+    htmlPart("<p>BODY_MARKER</p>"),
+    textPart("TAIL_MARKER", { filename: "a.txt", disposition: "inline" }),
+  ]);
+  const baseline = await streamWithAttachments(
+    await addMessage(baselineMixed)
+  );
+
   const mixed = new SyntheticPartMultiMixed([
     htmlPart('<p>BODY_MARKER</p><img src="cid:missing@test">'),
     textPart("TAIL_MARKER", { filename: "a.txt", disposition: "inline" }),
@@ -156,7 +172,11 @@ add_task(async function test_cid_without_match() {
     "an unmatched cid: reference must be preserved"
   );
   Assert.ok(data.includes("TAIL_MARKER"), "the following part must be output");
-  Assert.equal(attachments.length, 1, "the attachment count must not change");
+  Assert.equal(
+    attachments.length,
+    baseline.attachments.length,
+    "the attachment count must match one without the cid reference"
+  );
   Assert.ok(
     String(attachments[0].getProperty("displayName")).includes("a.txt"),
     "the attachment must be unchanged"
@@ -224,20 +244,21 @@ add_task(async function test_nested_mixed_is_not_resolved_by_outer() {
     imagePart("innerimg@test", "inner.png"),
   ]);
   const outerMixed = new SyntheticPartMultiMixed([
-    htmlPart('<p>OUTER_BODY</p><img src="cid:inner@test">'),
+    htmlPart('<p>OUTER_BODY</p><img src="cid:innerimg@test">'),
     innerMixed,
   ]);
   const data = await streamMessage(await addMessage(outerMixed));
 
   Assert.ok(data.includes("OUTER_BODY"), "outer body must be rendered");
-  Assert.ok(
-    data.includes('src="cid:inner@test"'),
-    "the outer map must not contain the nested part's cid"
-  );
   Assert.ok(data.includes("INNER_BODY"), "inner body must be rendered");
   Assert.ok(
-    !data.includes('src="cid:innerimg@test"'),
-    "the nested multipart must resolve its own cid"
+    data.includes('src="cid:innerimg@test"'),
+    "the outer reference must be preserved"
+  );
+  Assert.equal(
+    (data.match(/cid:innerimg@test/g) || []).length,
+    1,
+    "only the outer reference may remain; the inner one must be replaced"
   );
   Assert.ok(
     /src="[^"]*part=[\d.]+"/.test(data),
@@ -342,6 +363,7 @@ add_task(async function test_attach_format_disables_cid_mode() {
     data.includes('src="cid:img1@test"'),
     "the attach format must not substitute cid:"
   );
+  Assert.ok(data.includes("BODY_MARKER"), "the body must still be rendered");
 });
 
 // 10. mail.inline_attachments=false disables the cid path.
@@ -540,7 +562,7 @@ add_task(async function test_base64_head() {
 add_task(async function test_first_child_not_html() {
   const mixed = new SyntheticPartMultiMixed([
     textPart("FIRST_TEXT_BODY"),
-    htmlPart("<p>SECOND_HTML</p>"),
+    htmlPart('<p>SECOND_HTML</p><img src="cid:img1@test">'),
     imagePart("img1@test", "img1.png"),
   ]);
   const { data, attachments } = await streamWithAttachments(
@@ -553,8 +575,8 @@ add_task(async function test_first_child_not_html() {
   );
   Assert.ok(data.includes("SECOND_HTML"), "the later HTML part must be output");
   Assert.ok(
-    !data.includes("cid:img1@test"),
-    "no cid: rewriting must happen without an HTML head"
+    data.includes('src="cid:img1@test"'),
+    "the later HTML reference must be preserved without a cid head"
   );
   Assert.equal(attachments.length, 1, "the image must be a normal attachment");
   Assert.ok(
