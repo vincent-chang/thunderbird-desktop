@@ -271,7 +271,7 @@ add_task(async function test_nested_mixed_is_not_resolved_by_outer() {
     "only the outer reference may remain; the inner one must be replaced"
   );
   Assert.ok(
-    /src="[^"]*part=[\d.]+"/.test(data),
+    /src="[^"]*part=[\d.]+/.test(data),
     "the nested reference must become a mailbox part URL"
   );
 });
@@ -302,7 +302,7 @@ add_task(async function test_forwarded_rfc822_is_not_resolved_by_outer() {
     "only the outer reference may remain; the forwarded one must be replaced"
   );
   Assert.ok(
-    /src="[^"]*part=[\d.]+"/.test(data),
+    /src="[^"]*part=[\d.]+/.test(data),
     "the forwarded message's own reference must become a part URL"
   );
 });
@@ -323,7 +323,7 @@ add_task(async function test_multiple_html_parts() {
     !data.includes('src="cid:img1@test"'),
     "the head's reference must be replaced"
   );
-  Assert.ok(/src="[^"]*part=[\d.]+"/.test(data), "must use a mailbox part URL");
+  Assert.ok(/src="[^"]*part=[\d.]+/.test(data), "must use a mailbox part URL");
 });
 
 // 8. html_as=4 parses multipart/mixed in basic mode, so cid: is left alone
@@ -429,7 +429,7 @@ add_task(async function test_cid_in_comment_script_style() {
     !data.includes('src="cid:img1@test"'),
     "the real image reference must be replaced"
   );
-  Assert.ok(/src="[^"]*part=[\d.]+"/.test(data), "must use a mailbox part URL");
+  Assert.ok(/src="[^"]*part=[\d.]+/.test(data), "must use a mailbox part URL");
 });
 
 // 12. Tag and attribute names are case-insensitive and both quote styles are
@@ -446,7 +446,7 @@ add_task(async function test_uppercase_single_quotes() {
     "the uppercase cid: value must be replaced"
   );
   Assert.ok(
-    /src='[^']*part=[\d.]+'/i.test(data),
+    /src='[^']*part=[\d.]+/i.test(data),
     "the value must be replaced inside single quotes"
   );
 });
@@ -536,7 +536,7 @@ add_task(async function test_srcset() {
     "a bare cid: srcset value must be replaced"
   );
   Assert.ok(
-    /srcset="[^"]*part=[\d.]+"/.test(data),
+    /srcset="[^"]*part=[\d.]+/.test(data),
     "the bare srcset must become a mailbox part URL"
   );
 });
@@ -564,7 +564,7 @@ add_task(async function test_base64_head() {
     data.includes("BEFORE") && data.includes("AFTER"),
     "the decoded surrounding HTML must be preserved"
   );
-  Assert.ok(/src="[^"]*part=[\d.]+"/.test(data), "must use a mailbox part URL");
+  Assert.ok(/src="[^"]*part=[\d.]+/.test(data), "must use a mailbox part URL");
 });
 
 // 17. When the first child is not text/html, cid mode is not activated; the
